@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kenlingo</title>
+<style>
+  :root { --bg:#10152b; --panel:#1b2342; --gold:#ffd45a; --ink:#f7f8ff; --muted:#aab4d6; --green:#41d69a; }
+  * { box-sizing:border-box }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  .start-screen { position:fixed; inset:0; z-index:10; display:grid; place-items:center; padding:18px; background:radial-gradient(ellipse at top,#29376c 0,#151b36 55%,#0c1022 100%); }
+  .start-card { width:min(390px,100%); padding:28px 22px; border-radius:20px; text-align:center; background:linear-gradient(145deg,#242e55,#171e3b); border:1px solid #ffffff35; box-shadow:0 18px 55px #0008; }
+  .start-card h2 { margin:0 0 18px; color:var(--gold); font-size:26px; }
+  .start-card label { display:block; margin-bottom:8px; color:var(--muted); font-weight:700; }
+  .start-card input { width:100%; padding:13px 14px; border-radius:10px; border:2px solid #7180ae; background:#0e1530; color:white; font:600 17px system-ui; outline:none; margin-bottom:15px; }
+  .start-card input:focus { border-color:var(--gold); }
+  .start-card button { width:100%; color:#27203a; background:linear-gradient(180deg,#ffe58b,#ffbd38); box-shadow:0 5px 0 #b77b1c; }
+  body:not(.started) .game { display:none; }
+  body.started .game { display:flex; }
+  body.started .start-screen { display:none; }
+  body { margin:0; min-height:0; color:var(--ink); font-family:system-ui,Segoe UI,Arial,sans-serif;
+    background:radial-gradient(ellipse at top,#29376c 0,#151b36 48%,#0c1022 100%); display:flex; justify-content:center; align-items:center; padding:10px; }
+  .game { width:min(650px,100%); max-height:100%; display:flex; flex-direction:column; justify-content:center; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+  h1 { margin:0; font-size:clamp(28px,5vw,42px); letter-spacing:2px; color:var(--gold); text-shadow:0 3px 18px #ffbd3d55; }
+  .stats { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end }
+  .pill { background:#ffffff12; border:1px solid #ffffff20; border-radius:999px; padding:8px 13px; font-weight:700; }
+  .board-wrap,.reels-wrap { background:linear-gradient(145deg,#242e55,#171e3b); border:1px solid #ffffff20; border-radius:18px; padding:10px; box-shadow:0 14px 40px #0005; }
+  .board { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .head { text-align:center; font-size:clamp(20px,4vw,28px); font-weight:900; color:var(--gold); padding:4px; }
+  .cell { aspect-ratio:1.45; display:grid; place-items:center; border-radius:10px; background:linear-gradient(145deg,#f7f8ff,#cdd5ef); color:#172044; font-size:clamp(18px,4vw,27px); font-weight:900; border:2px solid #ffffff80; box-shadow:inset 0 -4px 0 #aab5d5; cursor:pointer; user-select:none; transition:transform .12s,background .15s; }
+  .cell:hover { transform:translateY(-2px); }
+  .cell.marked { color:#071c20; background:linear-gradient(145deg,#72f2bd,#25bd91); border-color:#aaffdd; box-shadow:inset 0 -4px 0 #14936f,0 0 15px #35e5a655; }
+  .cell.free { color:#fff; background:linear-gradient(145deg,#f6b94e,#d97926); cursor:default; font-size:14px; text-align:center; padding:4px; }
+  .cell.win { outline:3px solid var(--gold); box-shadow:0 0 20px #ffd45a; }
+  .reels-wrap { margin-top:10px; text-align:center; }
+  .reel-title { color:var(--muted); font-size:13px; letter-spacing:2px; font-weight:800; margin:2px 0 12px; }
+  .reels { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .reel { min-width:0; border-radius:12px; background:#0e1530; border:2px solid #485780; padding:7px 3px 9px; }
+  .reel-label { color:var(--gold); font-size:12px; font-weight:900; }
+  .reel-number { font-variant-numeric:tabular-nums; font-size:clamp(24px,6vw,39px); font-weight:950; line-height:1.5; text-shadow:0 0 12px #83b7ff55; }
+  .reel.spinning { border-color:#8faeff; box-shadow:0 0 18px #729aff55; }
+  .controls { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  button { border:0; border-radius:999px; padding:12px 24px; font:800 15px system-ui; cursor:pointer; }
+  #spin { color:#27203a; background:linear-gradient(180deg,#ffe58b,#ffbd38); box-shadow:0 5px 0 #b77b1c; }
+  #spin:disabled { opacity:.55; cursor:not-allowed; }
+  #new { color:#fff; background:#39476f; border:1px solid #7180ae; }
+  .message { min-height:28px; margin:12px 0 0; color:#dce4ff; font-weight:650; }
+  .help { color:var(--muted); font-size:12px; line-height:1.35; text-align:center; margin:8px 8px 0; }
+  @media(max-width:420px){
+    body{padding:6px}
+    header{margin-bottom:8px}
+    .board-wrap,.reels-wrap{padding:7px;border-radius:14px}
+    .board,.reels{gap:4px}
+    .cell{border-radius:7px;font-size:clamp(16px,5vw,23px)}
+    .reels-wrap{margin-top:7px}
+    .reel{padding:4px 2px 5px}
+    .reel-number{line-height:1.35}
+    button{padding:10px 18px}
+    .help{font-size:11px;margin-top:6px}
+  }
+  @media(max-height:650px){
+    body{padding:5px}
+    header{margin-bottom:5px}
+    h1{font-size:27px}
+    .pill{padding:5px 9px;font-size:12px}
+    .board-wrap,.reels-wrap{padding:6px}
+    .board{gap:4px}
+    .cell{aspect-ratio:1.8;border-radius:6px}
+    .reels-wrap{margin-top:5px}
+    .reel-title{margin:0 0 5px}
+    .reel-number{line-height:1.2}
+    .controls{margin-top:6px}
+    button{padding:8px 16px}
+    .help{margin-top:4px;font-size:10px}
+  }
+</style>
+</head>
+<body>
+<div class="start-screen" id="startScreen">
+  <div class="start-card">
+    <h2>Welcome to KENLINGO</h2>
+    <label for="playerName">Enter your name to play</label>
+    <input id="playerName" name="playerName" type="text" maxlength="24" autocomplete="nickname" placeholder="Your name">
+    <button id="startGame" type="button">START GAME</button>
+    <p id="nameError" style="color:#ffb4b4;font-size:13px;min-height:18px;margin:10px 0 0"></p>
+  </div>
+</div>
+<main class="game">
+  <header>
+    <h1>KENLINGO</h1>
+    <div class="stats">
+      <div class="pill">SPINS: <span id="spins">15</span></div>
+      <div class="pill">SCORE: <span id="score">0</span></div>
+    </div>
+  </header>
+
+  <section class="board-wrap" aria-label="Slingo card">
+    <div class="board" id="board">
+      <div class="head">B</div><div class="head">I</div><div class="head">N</div><div class="head">G</div><div class="head">O</div>
+    </div>
+  </section>
+
+  <section class="reels-wrap">
+    <div class="reel-title">LIVE NUMBER REELS</div>
+    <div class="reels" id="reels">
+      <div class="reel"><div class="reel-label">B</div><div class="reel-number">--</div></div>
+      <div class="reel"><div class="reel-label">I</div><div class="reel-number">--</div></div>
+      <div class="reel"><div class="reel-label">N</div><div class="reel-number">--</div></div>
+      <div class="reel"><div class="reel-label">G</div><div class="reel-number">--</div></div>
+      <div class="reel"><div class="reel-label">O</div><div class="reel-number">--</div></div>
+    </div>
+    <div class="controls">
+      <button id="spin">SPIN REELS</button>
+      <button id="new">NEW CARD</button>
+    </div>
+    <div class="message" id="message">Press SPIN REELS. Match the five numbers on your card.</div>
+  </section>
+  <p class="help">Match a reel number to the same column on your card by clicking it. The middle space is free. Complete a row, column, or diagonal for Slingo!</p>
+</main>
+<script>
+(() => {
+  const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
+  const letters = ['B','I','N','G','O'];
+  const boardEl = document.getElementById('board');
+  const reelsEl = document.getElementById('reels');
+  const spinBtn = document.getElementById('spin');
+  const newBtn = document.getElementById('new');
+  const message = document.getElementById('message');
+  let card = [], marked = new Set(['12']), spins = 15, score = 0, busy = false, timerIds = [];
+  let playerName = 'Player';
+  let audioCtx = null;
+  function tone(freq, duration, type='sine', volume=0.045) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + duration);
+    } catch(e) {}
+  }
+  function slotTick() { tone(rand(650,1050), 0.035, 'square', 0.018); }
+  function slotStop(column) {
+    tone(420 + column * 95, 0.16, 'triangle', 0.055);
+    setTimeout(() => tone(620 + column * 75, 0.11, 'sine', 0.035), 65);
+  }
+  function sayCongratulations() {
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
+    window.speechSynthesis.cancel();
+    const announcement = new SpeechSynthesisUtterance(`Congratulations, ${playerName}!`);
+    announcement.lang = 'en-US';
+    announcement.rate = 0.96;
+    announcement.pitch = 1.0;
+    announcement.volume = 1;
+
+    // Prefer an installed natural-sounding English voice over the browser default.
+    const voices = window.speechSynthesis.getVoices();
+    const preferred = [
+      /natural/i, /neural/i, /google.*(us english|english)/i,
+      /microsoft.*(aria|jenny|guy|ava|andrew|emma)/i
+    ];
+    const englishVoices = voices.filter(v => /^en(-|_)/i.test(v.lang));
+    let chosen = null;
+    for (const pattern of preferred) {
+      chosen = englishVoices.find(v => pattern.test(v.name));
+      if (chosen) break;
+    }
+    if (!chosen) chosen = englishVoices.find(v => /female/i.test(v.name)) || englishVoices[0];
+    if (chosen) announcement.voice = chosen;
+    window.speechSynthesis.speak(announcement);
+  }
+  function trumpetWin() {
+    // Short celebratory brass fanfare, synthesized in-browser.
+    sayCongratulations();
+    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+    const starts = [0, 0.16, 0.32, 0.52, 0.78, 0.98];
+    notes.forEach((freq, i) => {
+      setTimeout(() => {
+        tone(freq, i === notes.length - 1 ? 0.65 : 0.22, 'sawtooth', 0.075);
+        tone(freq * 1.5, i === notes.length - 1 ? 0.55 : 0.18, 'triangle', 0.025);
+      }, starts[i] * 1000);
+    });
+  }
+
+  const rand = (min,max) => Math.floor(Math.random()*(max-min+1))+min;
+  function makeCard() {
+    card = [];
+    for (let c=0;c<5;c++) {
+      const nums = [];
+      while(nums.length<5) { const n=rand(...ranges[c]); if(!nums.includes(n)) nums.push(n); }
+      card.push(nums);
+    }
+    marked = new Set(['12']);
+    delete document.body.dataset.winPlayed;
+    spins = 15; score = 0;
+    document.getElementById('spins').textContent = spins;
+    document.getElementById('score').textContent = score;
+    renderBoard();
+    document.querySelectorAll('.reel-number').forEach(el=>el.textContent='--');
+    message.textContent = 'New card ready. Spin the reels!';
+    spinBtn.disabled = false;
+  }
+  function renderBoard() {
+    boardEl.innerHTML = letters.map(x=>`<div class="head">${x}</div>`).join('');
+    for(let r=0;r<5;r++) for(let c=0;c<5;c++) {
+      const idx=r*5+c, n=card[c][r], cell=document.createElement('div');
+      cell.className='cell'+(idx===12?' free':'')+(marked.has(String(idx))?' marked':'');
+      cell.textContent=idx===12?'FREE':n;
+      cell.dataset.idx=idx;
+      if(idx!==12) cell.addEventListener('click',()=>toggleMark(idx));
+      boardEl.appendChild(cell);
+    }
+  }
+  function toggleMark(idx) {
+    const key=String(idx);
+    if(marked.has(key)) marked.delete(key); else marked.add(key);
+    renderBoard(); checkWin();
+  }
+  function checkWin() {
+    const lines=[];
+    for(let r=0;r<5;r++) lines.push(Array.from({length:5},(_,c)=>r*5+c));
+    for(let c=0;c<5;c++) lines.push(Array.from({length:5},(_,r)=>r*5+c));
+    lines.push([0,6,12,18,24],[4,8,12,16,20]);
+    const won=lines.filter(line=>line.every(i=>marked.has(String(i))));
+    document.querySelectorAll('.cell').forEach(el=>el.classList.remove('win'));
+    won.forEach(line=>line.forEach(i=>boardEl.children[i+5]?.classList.add('win')));
+    if(won.length) {
+      const firstWin = !document.body.dataset.winPlayed;
+      message.textContent=`SLINGO! ${won.length} line${won.length>1?'s':''} completed!`;
+      score += won.length*100;
+      document.getElementById('score').textContent=score;
+      if(firstWin) { document.body.dataset.winPlayed='true'; trumpetWin(); }
+    }
+  }
+  function clearTimers(){ timerIds.forEach(clearInterval); timerIds=[]; }
+  function spin() {
+    if(busy || spins<=0) return;
+    busy=true; spins--; document.getElementById('spins').textContent=spins;
+    spinBtn.disabled=true; clearTimers();
+    const reels=[...reelsEl.querySelectorAll('.reel')], nums=[];
+    reels.forEach((reel,c)=>{
+      reel.classList.add('spinning');
+      const display=reel.querySelector('.reel-number');
+      const final=rand(...ranges[c]); nums.push(final);
+      let ticks=0, total=14+c*5;
+      const id=setInterval(()=>{
+        display.textContent=rand(...ranges[c]);
+        slotTick();
+        ticks++;
+        if(ticks>=total) {
+          clearInterval(id); display.textContent=final;
+          slotStop(c);
+          reel.classList.remove('spinning');
+          if(c===4) finishSpin(nums);
+        }
+      },55);
+      timerIds.push(id);
+    });
+  }
+  function finishSpin(nums) {
+    busy=false;
+    let hits=0;
+    nums.forEach((n,c)=>{
+      const row=card[c].indexOf(n);
+      if(row!==-1) {
+        const idx=row*5+c;
+        if(!marked.has(String(idx))) { marked.add(String(idx)); hits++; }
+      }
+    });
+    renderBoard();
+    if(hits) { score+=hits*10; document.getElementById('score').textContent=score; message.textContent=`${hits} match${hits===1?'':'es'}! Marked on your card.`; }
+    else message.textContent='No matches this spin. Try again.';
+    checkWin();
+    if(spins===0) { spinBtn.disabled=true; message.textContent += ' Game over. Start a new card to play again.'; }
+    else spinBtn.disabled=false;
+  }
+  spinBtn.addEventListener('click',spin);
+  newBtn.addEventListener('click',()=>{clearTimers();busy=false;makeCard();});
+  function startGame() {
+    const entered = document.getElementById('playerName').value.trim();
+    if (!entered) {
+      document.getElementById('nameError').textContent = 'Please enter your name first.';
+      document.getElementById('playerName').focus();
+      return;
+    }
+    playerName = entered;
+    document.body.classList.add('started');
+    newBtn.disabled = false;
+    message.textContent = `Good luck, ${playerName}! Spin the reels!`;
+    spinBtn.disabled = false;
+  }
+  document.getElementById('startGame').addEventListener('click', startGame);
+  document.getElementById('playerName').addEventListener('keydown', event => {
+    if (event.key === 'Enter') startGame();
+  });
+  if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
+  spinBtn.disabled = true;
+  newBtn.disabled = true;
+  makeCard();
+})();
+</script>
+</body>
+</html>
