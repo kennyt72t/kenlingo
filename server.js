@@ -29,7 +29,7 @@ if(u.pathname==='/api/restart'){if(r.host!==p.id)return json(res,403,{error:'Onl
 if(u.pathname==='/api/spin'){if(!r.started||r.finished)return json(res,400,{error:'Game is not active'});if(r.players[r.turn]!==p)return json(res,403,{error:'Not your turn'});if(p.spins>=15)return json(res,400,{error:'No spins left'});
 r.reels=Array.from({length:5},(_,c)=>rand(c*15+1,c*15+15));p.spins++;let hits=0;for(let c=0;c<5;c++){const row=p.card[c].indexOf(r.reels[c]);if(row!==-1){const idx=row*5+c;if(!p.marked.includes(idx)){p.marked.push(idx);hits++}}}p.score+=hits*10;const n=lines(p.marked);if(n>p.lines){p.score+=(n-p.lines)*100;p.lines=n}r.round++;next(r);return json(res,200,{...publicState(r),hits})}
 return json(res,404,{error:'Unknown action'})}
-if(req.method==='GET'&&(u.pathname==='/'||u.pathname==='/index.html')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(fs.readFileSync(path.join(__dirname,'index.html')))}
+if(req.method==='GET'&&(u.pathname==='/'||u.pathname==='/index.html')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(fs.readFileSync(path.join(__dirname,'multiplayer.html')))}
 return json(res,404,{error:'Not found'})
 }catch(e){return json(res,400,{error:e.message||'Request failed'})}});
 setInterval(()=>{if(rooms.size>1000)rooms.clear()},3600000).unref();
